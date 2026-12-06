@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d16">
+<title>Starcrest Ship Workshop</title>
+<style>
+:root{color-scheme:dark;--bg:#080c14;--panel:#101827;--panel2:#151f30;--line:#26364d;--text:#e8f0ff;--muted:#91a2ba;--cyan:#65d9f2;--blue:#3d8bff;--good:#62d69a;--bad:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#182b46 0%,#080c14 55%);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+header{padding:18px clamp(14px,4vw,32px);border-bottom:1px solid #26364d;background:#0b1220cc;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border:1px solid #3e6b91;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#17334d,#0d1726);color:var(--cyan);font-size:22px}.brand h1{font-size:17px;letter-spacing:.12em;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:11px;letter-spacing:.16em}
+main{max-width:1250px;margin:auto;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+.viewer-card,.side-card{background:linear-gradient(180deg,#111c2c,#0d1522);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 16px 45px #0005}
+.viewer-top{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;border-bottom:1px solid var(--line);gap:10px}.eyebrow{color:var(--cyan);font-size:10px;letter-spacing:.18em;text-transform:uppercase}.ship-name{font-size:18px;font-weight:700;margin-top:2px}
+#viewport{height:min(67vh,650px);min-height:340px;position:relative;background:radial-gradient(ellipse at center,#17283c 0%,#0a1220 55%,#070c15 100%);touch-action:none}
+#viewport canvas{display:block;width:100%;height:100%}.hint{position:absolute;bottom:12px;left:12px;color:#a9bbd0;background:#0a1320b8;border:1px solid #31445e;border-radius:8px;padding:7px 10px;font-size:11px;pointer-events:none}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid var(--line)}
+button,.file-label{appearance:none;border:1px solid #36516f;background:#17263a;color:var(--text);padding:10px 13px;border-radius:10px;font:600 12px system-ui;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button.primary,.file-label.primary{background:linear-gradient(135deg,#167d9b,#2361b7);border-color:#3c9bbd}button:disabled{opacity:.45;cursor:not-allowed}button:active,.file-label:active{transform:translateY(1px)}
+input[type=file]{display:none}.side{display:flex;flex-direction:column;gap:14px}.side-card{padding:15px}.side-card h2{font-size:12px;letter-spacing:.13em;text-transform:uppercase;margin:0 0 12px;color:#c4d6ed}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{background:#172337;border:1px solid #263b55;border-radius:10px;padding:11px}.stat strong{font-size:22px;display:block;color:var(--cyan)}.stat span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+#parts{max-height:260px;overflow:auto}.part-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #213149;color:#cbd8e9;font-size:12px}.part-row span:last-child{color:var(--cyan);font-variant-numeric:tabular-nums}
+.empty{height:100%;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted)}.empty .ship-icon{font-size:54px;color:#4b789d;margin-bottom:12px}.empty strong{display:block;color:#dceaff;font-size:17px;margin-bottom:5px}
+.status{font-size:11px;color:var(--muted);padding:0 15px 12px}.status.good{color:var(--good)}.status.error{color:var(--bad)}
+footer{max-width:1250px;margin:0 auto;padding:0 18px 24px;color:#71839d;font-size:11px}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:12px}.side{display:grid;grid-template-columns:1fr 1fr}.side-card:last-child{grid-column:1/-1}#viewport{height:55vh;min-height:300px}}
+@media(max-width:520px){header{padding:13px}.brand h1{font-size:14px}.side{grid-template-columns:1fr} .side-card:last-child{grid-column:auto}#viewport{height:52vh}.toolbar button,.toolbar .file-label{flex:1}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">✦</div><div><h1>STARCREST SHIP WORKSHOP</h1><p>MOBILE SHIP INSPECTION · PRE-RELEASE 0.1</p></div></div><div class="eyebrow">LOCAL FILE PROCESSING</div></header>
+<main>
+<section class="viewer-card">
+ <div class="viewer-top"><div><div class="eyebrow">3D SHIP VIEWPORT</div><div class="ship-name" id="shipName">No ship loaded</div></div><div class="eyebrow" id="formatTag">AWAITING FILE</div></div>
+ <div id="viewport"><div class="empty" id="empty"><div><div class="ship-icon">◇</div><strong>Load a Starcrest ship</strong>Choose a .ship file from your device to inspect it in 3D.</div></div><div class="hint" id="hint" hidden>Drag to rotate · Pinch to zoom</div></div>
+ <div class="toolbar"><label class="file-label primary" for="shipFile">＋ Load .ship file</label><input id="shipFile" type="file" accept=".ship,.json,application/json,application/gzip"><button id="resetBtn" disabled>⟳ Reset view</button><button id="downloadBtn" disabled>↓ Export copy</button></div>
+ <div class="status" id="status" aria-live="polite">Ready. Choose a .ship file to begin. Files are processed locally in this browser.</div>
+</section>
+<aside class="side">
+ <section class="side-card"><h2>Ship telemetry</h2><div class="stat-grid"><div class="stat"><strong id="partCount">—</strong><span>Components</span></div><div class="stat"><strong id="typeCount">—</strong><span>Part types</span></div><div class="stat"><strong id="shipVersion">—</strong><span>Format flag</span></div><div class="stat"><strong id="fileSize">—</strong><span>File size</span></div></div></section>
+ <section class="side-card"><h2>Component manifest</h2><div id="parts"><div style="color:var(--muted);font-size:12px">Load a ship to see its components.</div></div></section>
+ <section class="side-card"><h2>About this build</h2><div style="color:var(--muted);font-size:12px">Version 0.1 is a read-only viewer. It recognizes the compressed JSON structure seen in the supplied Cargo Bob sample. Editing and in-game importing are not implemented yet.</div></section>
+</aside>
+</main>
+<footer>Starcrest Ship Workshop is an independent community tool and is not affiliated with the Starcrest developers. Ship files stay on your device; no upload server is used.</footer>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const $=id=>document.getElementById(id);
+let renderer,scene,camera,controls,shipGroup,currentShip=null,currentFileName='ship.ship';
+const viewport=$('viewport');
+function setStatus(message,kind=''){ $('status').textContent=message; $('status').className='status '+kind; }
+function init3D(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1220);
+ camera=new THREE.PerspectiveCamera(45,1,.1,2000);camera.position.set(18,14,22);
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setSize(viewport.clientWidth,viewport.clientHeight);viewport.prepend(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xb9dcff,0x263247,2.0));
+ const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(10,20,12);scene.add(key);
+ const rim=new THREE.DirectionalLight(0x4aaeff,1.3);rim.position.set(-15,4,-12);scene.add(rim);
+ const grid=new THREE.GridHelper(80,80,0x34516d,0x1b2b40);grid.position.y=-.04;scene.add(grid);
+ shipGroup=new THREE.Group();scene.add(shipGroup);
+ controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.07;controls.target.set(0,0,0);
+ const resize=()=>{const w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};new ResizeObserver(resize).observe(viewport);
+ renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
+}
+function colorFromHex(hex){if(typeof hex!=='string'||!/^([0-9a-f]{8})$/i.test(hex))return null;return new THREE.Color('#'+hex.slice(0,6));}
+function makeMaterial(hex){const c=colorFromHex(hex)||new THREE.Color(0x7895b4);return new THREE.MeshStandardMaterial({color:c,metalness:.55,roughness:.42});}
+function buildShip(data){
+ if(!data||!Array.isArray(data.p))throw new Error('This file does not contain the expected Starcrest parts list (p).');
+ if(!shipGroup)throw new Error('3D viewer did not initialize. Please reload the page.');
+ shipGroup.clear();const bounds=new THREE.Box3();let rendered=0;
+ for(const part of data.p){
+  if(!part||!Array.isArray(part.p)||part.p.length<3)continue;
+  const size=Array.isArray(part.s)&&part.s.length>=3?part.s.map(n=>Math.max(.04,Math.abs(Number(n)||.1))):[.65,.65,.65];
+  const geometry=new THREE.BoxGeometry(size[0],size[1],size[2]);
+  let mats;
+  if(Array.isArray(part.c)&&part.c.length){mats=Array.from({length:6},(_,i)=>makeMaterial(part.c[i]||part.c[0]));}
+  else mats=makeMaterial('7895B4FF');
+  const mesh=new THREE.Mesh(geometry,mats);mesh.position.set(Number(part.p[0])||0,Number(part.p[1])||0,Number(part.p[2])||0);
+  if(Array.isArray(part.r))mesh.rotation.set(...part.r.slice(0,3).map(v=>(Number(v)||0)*Math.PI/180));
+  mesh.userData.partType=part.i||'unknown';shipGroup.add(mesh);bounds.expandByObject(mesh);rendered++;
+ }
+ if(!rendered)throw new Error('No renderable components were found in this ship.');
+ const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());shipGroup.position.sub(center);
+ const maxDim=Math.max(size.x,size.y,size.z,4);controls.target.set(0,0,0);camera.position.set(maxDim*1.25,maxDim*.85,maxDim*1.45);camera.near=Math.max(.01,maxDim/1000);camera.far=maxDim*100;camera.updateProjectionMatrix();controls.update();
+ $('empty').hidden=true;$('hint').hidden=false;
+}
+async function decodeShip(file){
+ const bytes=await file.arrayBuffer();let text;
+ const magic=new Uint8Array(bytes.slice(0,2));
+ if(magic[0]===0x1f&&magic[1]===0x8b){
+  if(!('DecompressionStream'in window))throw new Error('This browser cannot decompress GZIP files. Try a recent version of Chrome.');
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));text=await new Response(stream).text();
+ }else{text=new TextDecoder().decode(bytes);}
+ let data;try{data=JSON.parse(text)}catch{throw new Error('The file was decompressed, but its contents were not valid JSON.');}
+ buildShip(data);currentShip=data;currentFileName=file.name;
+ const counts={};for(const part of data.p)counts[part.i||'unknown']=(counts[part.i||'unknown']||0)+1;
+ $('shipName').textContent=data.n||file.name;$('formatTag').textContent=magic[0]===0x1f&&magic[1]===0x8b?'GZIP · JSON':'JSON';
+ $('partCount').textContent=data.p.length;$('typeCount').textContent=Object.keys(counts).length;$('shipVersion').textContent=String(data.v??'—');$('fileSize').textContent=file.size<1024?file.size+' B':(file.size/1024).toFixed(1)+' KB';
+ $('parts').innerHTML=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([name,count])=>'<div class="part-row"><span>'+escapeHtml(name)+'</span><span>'+count+'</span></div>').join('');
+ $('resetBtn').disabled=false;$('downloadBtn').disabled=false;setStatus('Loaded '+file.name+' successfully. '+data.p.length+' components found.','good');
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('shipFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;setStatus('Reading and decoding '+file.name+'…');try{await decodeShip(file)}catch(err){setStatus(err.message||'Could not load this ship file.','error')}e.target.value='';});
+$('resetBtn').addEventListener('click',()=>{if(!currentShip)return;try{buildShip(currentShip);setStatus('Camera view reset.','good')}catch(e){setStatus(e.message,'error')}});
+$('downloadBtn').addEventListener('click',async()=>{
+ if(!currentShip)return;try{const json=JSON.stringify(currentShip);const stream=new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));const blob=await new Response(stream).blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=currentFileName.endsWith('.ship')?currentFileName:currentFileName+'.ship';a.click();URL.revokeObjectURL(url);setStatus('Exported a compressed .ship copy. This preserves the loaded ship data.','good')}catch(e){setStatus('Export failed: '+e.message,'error')}
+});
+try{init3D()}catch(e){setStatus('3D viewer could not start. Check your internet connection and reload.','error')}
+</script>
+</body></html>

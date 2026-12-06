@@ -61,7 +61,22 @@ footer{max-width:1250px;margin:0 auto;padding:0 18px 24px;color:#71839d;font-siz
  window.addEventListener("unhandledrejection",e=>window.workshopLog("Unhandled promise rejection: "+(e.reason?.stack||e.reason?.message||String(e.reason))));
  document.addEventListener("DOMContentLoaded",()=>{
   document.getElementById("clearErrors")?.addEventListener("click",()=>{const el=box();if(el)el.value="Log cleared. Waiting for activity.";});
-  document.getElementById("shipFile")?.addEventListener("cancel",()=>window.workshopLog("File picker closed without selecting a file."));
+  const picker=document.getElementById("shipFile");
+  picker?.addEventListener("cancel",()=>window.workshopLog("File picker closed without selecting a file."));
+  picker?.addEventListener("change",()=>{
+   const file=picker.files?.[0];
+   if(!file){window.workshopLog("File input changed, but the browser supplied no file.");return;}
+   window.starcrestImportHandled=false;
+   window.workshopLog("File picker selected: "+file.name+" ("+file.size+" bytes).");
+   window.dispatchEvent(new CustomEvent("starcrest-file-selected",{detail:file}));
+   setTimeout(()=>{
+    if(!window.starcrestImportHandled){
+     const msg="IMPORTER NOT RUNNING: A file was selected, but the ship-loading module did not receive it. Check the 3D module/CDN connection and reload.";
+     const status=document.getElementById("status");if(status){status.textContent=msg;status.className="status error";}
+     window.workshopLog(msg);
+    }
+   },1200);
+  });
  });
 })();
 </script>
@@ -125,7 +140,22 @@ async function decodeShip(file){
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
-$('shipFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file){logError('File input change event fired, but no file was provided.');return;}setStatus('Reading and decoding '+file.name+'…');logError('Selected file: '+file.name+' ('+file.size+' bytes, '+(file.type||'unknown MIME type')+').');try{await decodeShip(file);if(window.workshopLog)window.workshopLog('SUCCESS: '+file.name+' loaded.')}catch(err){const detail=err?.stack||err?.message||String(err);setStatus(err.message||'Could not load this ship file.','error');logError('SHIP LOAD FAILED: '+detail);}e.target.value='';});
+window.addEventListener('starcrest-file-selected',async e=>{
+ const file=e.detail;
+ if(!file)return;
+ window.starcrestImportHandled=true;
+ setStatus('Reading and decoding '+file.name+'…');
+ logError('Importer received '+file.name+' ('+file.size+' bytes, '+(file.type||'unknown MIME type')+').');
+ try{
+  await decodeShip(file);
+  if(window.workshopLog)window.workshopLog('SUCCESS: '+file.name+' loaded.');
+ }catch(err){
+  const detail=err?.stack||err?.message||String(err);
+  setStatus(err.message||'Could not load this ship file.','error');
+  logError('SHIP LOAD FAILED: '+detail);
+ }
+ $('shipFile').value='';
+});
 $('resetBtn').addEventListener('click',()=>{if(!currentShip)return;try{buildShip(currentShip);setStatus('Camera view reset.','good')}catch(e){setStatus(e.message,'error')}});
 $('downloadBtn').addEventListener('click',async()=>{
  if(!currentShip)return;

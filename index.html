@@ -45,6 +45,24 @@ footer{max-width:1250px;margin:0 auto;padding:0 18px 24px;color:#71839d;font-siz
 </main>
 <footer>Starcrest Ship Workshop is an independent community tool and is not affiliated with the Starcrest developers. Ship files stay on your device; no upload server is used.</footer>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script>
+(function(){
+ const box=()=>document.getElementById("errorLog");
+ window.workshopLog=function(message){
+  const el=box();if(!el)return;
+  const stamp=new Date().toLocaleTimeString();
+  if(el.value==="No errors reported yet. Choose a ship file to begin.")el.value="";
+  el.value+="["+stamp+"] "+String(message)+"\n";
+  el.scrollTop=el.scrollHeight;
+ };
+ window.addEventListener("error",e=>window.workshopLog("JavaScript error: "+(e.message||"Unknown error")+" ("+(e.filename||"unknown file")+":"+e.lineno+")"));
+ window.addEventListener("unhandledrejection",e=>window.workshopLog("Unhandled promise rejection: "+(e.reason?.stack||e.reason?.message||String(e.reason))));
+ document.addEventListener("DOMContentLoaded",()=>{
+  document.getElementById("clearErrors")?.addEventListener("click",()=>{const el=box();if(el)el.value="Log cleared. Waiting for activity.";});
+  document.getElementById("shipFile")?.addEventListener("cancel",()=>window.workshopLog("File picker closed without selecting a file."));
+ });
+})();
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';

@@ -18,7 +18,7 @@ main{max-width:1250px;margin:auto;padding:18px;display:grid;grid-template-column
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid var(--line)}
 button,.file-label{appearance:none;border:1px solid #36516f;background:#17263a;color:var(--text);padding:10px 13px;border-radius:10px;font:600 12px system-ui;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 button.primary,.file-label.primary{background:linear-gradient(135deg,#167d9b,#2361b7);border-color:#3c9bbd}button:disabled{opacity:.45;cursor:not-allowed}button:active,.file-label:active{transform:translateY(1px)}
-input[type=file]{display:none}.side{display:flex;flex-direction:column;gap:14px}.side-card{padding:15px}.side-card h2{font-size:12px;letter-spacing:.13em;text-transform:uppercase;margin:0 0 12px;color:#c4d6ed}
+input[type=file]{display:block;min-width:0;max-width:100%;width:auto;flex:1;color:var(--text);font:600 12px system-ui;background:#17263a;border:1px solid #36516f;border-radius:10px;padding:5px;cursor:pointer}input[type=file]::file-selector-button{appearance:none;border:0;background:linear-gradient(135deg,#167d9b,#2361b7);color:white;padding:9px 12px;border-radius:7px;font:600 12px system-ui;margin-right:9px;cursor:pointer}.side{display:flex;flex-direction:column;gap:14px}.side-card{padding:15px}.side-card h2{font-size:12px;letter-spacing:.13em;text-transform:uppercase;margin:0 0 12px;color:#c4d6ed}
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{background:#172337;border:1px solid #263b55;border-radius:10px;padding:11px}.stat strong{font-size:22px;display:block;color:var(--cyan)}.stat span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
 #parts{max-height:260px;overflow:auto}.part-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #213149;color:#cbd8e9;font-size:12px}.part-row span:last-child{color:var(--cyan);font-variant-numeric:tabular-nums}
 .empty{height:100%;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted)}.empty .ship-icon{font-size:54px;color:#4b789d;margin-bottom:12px}.empty strong{display:block;color:#dceaff;font-size:17px;margin-bottom:5px}
@@ -34,7 +34,7 @@ footer{max-width:1250px;margin:0 auto;padding:0 18px 24px;color:#71839d;font-siz
 <section class="viewer-card">
  <div class="viewer-top"><div><div class="eyebrow">3D SHIP VIEWPORT</div><div class="ship-name" id="shipName">No ship loaded</div></div><div class="eyebrow" id="formatTag">AWAITING FILE</div></div>
  <div id="viewport"><div class="empty" id="empty"><div><div class="ship-icon">◇</div><strong>Load a Starcrest ship</strong>Choose a .ship file from your device to inspect it in 3D.</div></div><div class="hint" id="hint" hidden>Drag to rotate · Pinch to zoom</div></div>
- <div class="toolbar"><button id="loadBtn" class="primary" type="button">＋ Load .ship file</button><input id="shipFile" type="file" accept=".ship,.json,application/json,application/gzip" aria-label="Choose a Starcrest ship file"><button id="resetBtn" disabled>⟳ Reset view</button><button id="downloadBtn" disabled>↓ Export copy</button></div>
+ <div class="toolbar"><input id="shipFile" type="file" accept=".ship,.json,application/json,application/gzip" aria-label="Load a Starcrest ship file"><button id="resetBtn" disabled>⟳ Reset view</button><button id="downloadBtn" disabled>↓ Export copy</button></div>
  <div class="status" id="status" aria-live="polite">Ready. Choose a .ship file to begin. Files are processed locally in this browser.</div>
 </section>
 <aside class="side">
@@ -103,7 +103,7 @@ async function decodeShip(file){
  $('resetBtn').disabled=false;$('downloadBtn').disabled=false;setStatus('Loaded '+file.name+' successfully. '+data.p.length+' components found.','good');
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-$('loadBtn').addEventListener('click',()=>{$('shipFile').click();});
+
 $('shipFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;setStatus('Reading and decoding '+file.name+'…');try{await decodeShip(file)}catch(err){setStatus(err.message||'Could not load this ship file.','error')}e.target.value='';});
 $('resetBtn').addEventListener('click',()=>{if(!currentShip)return;try{buildShip(currentShip);setStatus('Camera view reset.','good')}catch(e){setStatus(e.message,'error')}});
 $('downloadBtn').addEventListener('click',async()=>{

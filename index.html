@@ -34,7 +34,7 @@ footer{max-width:1250px;margin:0 auto;padding:0 18px 24px;color:#71839d;font-siz
 <section class="viewer-card">
  <div class="viewer-top"><div><div class="eyebrow">3D SHIP VIEWPORT</div><div class="ship-name" id="shipName">No ship loaded</div></div><div class="eyebrow" id="formatTag">AWAITING FILE</div></div>
  <div id="viewport"><div class="empty" id="empty"><div><div class="ship-icon">◇</div><strong>Load a Starcrest ship</strong>Choose a .ship file from your device to inspect it in 3D.</div></div><div class="hint" id="hint" hidden>Drag to rotate · Pinch to zoom</div></div>
- <div class="toolbar"><label class="file-label primary" for="shipFile">＋ Load .ship file</label><input id="shipFile" type="file" accept=".ship,.json,application/json,application/gzip"><button id="resetBtn" disabled>⟳ Reset view</button><button id="downloadBtn" disabled>↓ Export copy</button></div>
+ <div class="toolbar"><button id="loadBtn" class="primary" type="button">＋ Load .ship file</button><input id="shipFile" type="file" accept=".ship,.json,application/json,application/gzip" aria-label="Choose a Starcrest ship file"><button id="resetBtn" disabled>⟳ Reset view</button><button id="downloadBtn" disabled>↓ Export copy</button></div>
  <div class="status" id="status" aria-live="polite">Ready. Choose a .ship file to begin. Files are processed locally in this browser.</div>
 </section>
 <aside class="side">
@@ -103,6 +103,7 @@ async function decodeShip(file){
  $('resetBtn').disabled=false;$('downloadBtn').disabled=false;setStatus('Loaded '+file.name+' successfully. '+data.p.length+' components found.','good');
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('loadBtn').addEventListener('click',()=>{$('shipFile').click();});
 $('shipFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;setStatus('Reading and decoding '+file.name+'…');try{await decodeShip(file)}catch(err){setStatus(err.message||'Could not load this ship file.','error')}e.target.value='';});
 $('resetBtn').addEventListener('click',()=>{if(!currentShip)return;try{buildShip(currentShip);setStatus('Camera view reset.','good')}catch(e){setStatus(e.message,'error')}});
 $('downloadBtn').addEventListener('click',async()=>{

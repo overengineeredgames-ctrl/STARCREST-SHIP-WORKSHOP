@@ -22,7 +22,7 @@ input[type=file]{display:block;min-width:0;max-width:100%;width:auto;flex:1;colo
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{background:#172337;border:1px solid #263b55;border-radius:10px;padding:11px}.stat strong{font-size:22px;display:block;color:var(--cyan)}.stat span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
 #parts{max-height:260px;overflow:auto}.part-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #213149;color:#cbd8e9;font-size:12px}.part-row span:last-child{color:var(--cyan);font-variant-numeric:tabular-nums}
 .empty{height:100%;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted)}.empty .ship-icon{font-size:54px;color:#4b789d;margin-bottom:12px}.empty strong{display:block;color:#dceaff;font-size:17px;margin-bottom:5px}
-.status{font-size:11px;color:var(--muted);padding:0 15px 12px}.status.good{color:var(--good)}.status.error{color:var(--bad)}
+.status{font-size:11px;color:var(--muted);padding:0 15px 12px}.status.good{color:var(--good)}.status.error{color:var(--bad)}\n.diagnostics{padding:12px 14px 15px;border-top:1px solid var(--line)}.diagnostics-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.diagnostics-head strong{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#c4d6ed}.diagnostics button{padding:6px 9px;font-size:10px}.diagnostics textarea{display:block;width:100%;min-height:112px;resize:vertical;border:1px solid #3a3040;border-radius:9px;background:#090e18;color:#ffb1b1;padding:10px;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
 footer{max-width:1250px;margin:0 auto;padding:0 18px 24px;color:#71839d;font-size:11px}
 @media(max-width:850px){main{grid-template-columns:1fr;padding:12px}.side{display:grid;grid-template-columns:1fr 1fr}.side-card:last-child{grid-column:1/-1}#viewport{height:55vh;min-height:300px}}
 @media(max-width:520px){header{padding:13px}.brand h1{font-size:14px}.side{grid-template-columns:1fr} .side-card:last-child{grid-column:auto}#viewport{height:52vh}.toolbar button,.toolbar .file-label{flex:1}}
@@ -35,7 +35,7 @@ footer{max-width:1250px;margin:0 auto;padding:0 18px 24px;color:#71839d;font-siz
  <div class="viewer-top"><div><div class="eyebrow">3D SHIP VIEWPORT</div><div class="ship-name" id="shipName">No ship loaded</div></div><div class="eyebrow" id="formatTag">AWAITING FILE</div></div>
  <div id="viewport"><div class="empty" id="empty"><div><div class="ship-icon">◇</div><strong>Load a Starcrest ship</strong>Choose a .ship file from your device to inspect it in 3D.</div></div><div class="hint" id="hint" hidden>Drag to rotate · Pinch to zoom</div></div>
  <div class="toolbar"><input id="shipFile" type="file" accept=".ship,.json,application/json,application/gzip" aria-label="Load a Starcrest ship file"><button id="resetBtn" disabled>⟳ Reset view</button><button id="downloadBtn" disabled>↓ Export copy</button></div>
- <div class="status" id="status" aria-live="polite">Ready. Choose a .ship file to begin. Files are processed locally in this browser.</div>
+ <div class="status" id="status" aria-live="polite">Ready. Choose a .ship file to begin. Files are processed locally in this browser.</div>\n <div class="diagnostics"><div class="diagnostics-head"><strong>Errors &amp; diagnostics</strong><button id="clearErrors" type="button">Clear log</button></div><textarea id="errorLog" rows="5" readonly aria-label="Errors and diagnostic messages">No errors reported yet. Choose a ship file to begin.</textarea></div>
 </section>
 <aside class="side">
  <section class="side-card"><h2>Ship telemetry</h2><div class="stat-grid"><div class="stat"><strong id="partCount">—</strong><span>Components</span></div><div class="stat"><strong id="typeCount">—</strong><span>Part types</span></div><div class="stat"><strong id="shipVersion">—</strong><span>Format flag</span></div><div class="stat"><strong id="fileSize">—</strong><span>File size</span></div></div></section>
@@ -51,7 +51,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 const $=id=>document.getElementById(id);
 let renderer,scene,camera,controls,shipGroup,currentShip=null,currentFileName='ship.ship';
 const viewport=$('viewport');
-function setStatus(message,kind=''){ $('status').textContent=message; $('status').className='status '+kind; }
+function setStatus(message,kind=''){ $('status').textContent=message; $('status').className='status '+kind; }\nfunction logError(message){if(window.workshopLog)window.workshopLog(message);}
 function init3D(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1220);
  camera=new THREE.PerspectiveCamera(45,1,.1,2000);camera.position.set(18,14,22);
@@ -104,11 +104,11 @@ async function decodeShip(file){
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
-$('shipFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;setStatus('Reading and decoding '+file.name+'…');try{await decodeShip(file)}catch(err){setStatus(err.message||'Could not load this ship file.','error')}e.target.value='';});
+$('shipFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file){logError('File input change event fired, but no file was provided.');return;}setStatus('Reading and decoding '+file.name+'…');logError('Selected file: '+file.name+' ('+file.size+' bytes, '+(file.type||'unknown MIME type')+').');try{await decodeShip(file);if(window.workshopLog)window.workshopLog('SUCCESS: '+file.name+' loaded.')}catch(err){const detail=err?.stack||err?.message||String(err);setStatus(err.message||'Could not load this ship file.','error');logError('SHIP LOAD FAILED: '+detail);}e.target.value='';});
 $('resetBtn').addEventListener('click',()=>{if(!currentShip)return;try{buildShip(currentShip);setStatus('Camera view reset.','good')}catch(e){setStatus(e.message,'error')}});
 $('downloadBtn').addEventListener('click',async()=>{
  if(!currentShip)return;try{const json=JSON.stringify(currentShip);const stream=new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));const blob=await new Response(stream).blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=currentFileName.endsWith('.ship')?currentFileName:currentFileName+'.ship';a.click();URL.revokeObjectURL(url);setStatus('Exported a compressed .ship copy. This preserves the loaded ship data.','good')}catch(e){setStatus('Export failed: '+e.message,'error')}
 });
-try{init3D()}catch(e){setStatus('3D viewer could not start. Check your internet connection and reload.','error')}
+try{init3D();if(window.workshopLog)window.workshopLog('3D viewer initialized. File picker is ready.')}catch(e){setStatus('3D viewer could not start. Check your internet connection and reload.','error');logError('3D INITIALIZATION FAILED: '+(e?.stack||e?.message||String(e)))}
 </script>
 </body></html>

@@ -30,7 +30,7 @@ footer{max-width:1250px;margin:0 auto;padding:0 18px 24px;color:#71839d;font-siz
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="logo">✦</div><div><h1>STARCREST SHIP WORKSHOP</h1><p>MOBILE SHIP INSPECTION · PRE-RELEASE 0.3</p></div></div><div class="eyebrow">LOCAL FILE PROCESSING</div></header>
+<header><div class="brand"><div class="logo">✦</div><div><h1>STARCREST SHIP WORKSHOP</h1><p>MOBILE SHIP INSPECTION · PRE-RELEASE 0.4</p></div></div><div class="eyebrow">LOCAL FILE PROCESSING</div></header>
 <main>
 <section class="viewer-card">
  <div class="viewer-top"><div><div class="eyebrow">3D SHIP VIEWPORT</div><div class="ship-name" id="shipName">No ship loaded</div></div><div class="eyebrow" id="formatTag">AWAITING FILE</div></div>
@@ -42,7 +42,7 @@ footer{max-width:1250px;margin:0 auto;padding:0 18px 24px;color:#71839d;font-siz
 <aside class="side">
  <section class="side-card"><h2>Ship telemetry</h2><div class="stat-grid"><div class="stat"><strong id="partCount">—</strong><span>Components</span></div><div class="stat"><strong id="typeCount">—</strong><span>Part types</span></div><div class="stat"><strong id="shipVersion">—</strong><span>Format flag</span></div><div class="stat"><strong id="fileSize">—</strong><span>File size</span></div></div></section>
  <section class="side-card"><h2>Component manifest</h2><div id="parts"><div style="color:var(--muted);font-size:12px">Load a ship to see its components.</div></div></section>
- <section class="side-card"><h2>About this build</h2><div style="color:var(--muted);font-size:12px">Version 0.3 is a read-only viewer. It recognizes the compressed JSON structure seen in the supplied Cargo Bob sample. Editing and in-game importing are not implemented yet.</div></section>
+ <section class="side-card"><h2>About this build</h2><div style="color:var(--muted);font-size:12px">Version 0.4 is a read-only viewer with compressed .ship export. Export keeps the complete loaded ship data, including fields the viewer does not currently display. Editing and in-game importing are not implemented yet.</div></section>
 </aside>
 </main>
 <footer>Starcrest Ship Workshop is an independent community tool and is not affiliated with the Starcrest developers. Ship files stay on your device; no upload server is used.</footer>
@@ -128,7 +128,26 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 $('shipFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file){logError('File input change event fired, but no file was provided.');return;}setStatus('Reading and decoding '+file.name+'…');logError('Selected file: '+file.name+' ('+file.size+' bytes, '+(file.type||'unknown MIME type')+').');try{await decodeShip(file);if(window.workshopLog)window.workshopLog('SUCCESS: '+file.name+' loaded.')}catch(err){const detail=err?.stack||err?.message||String(err);setStatus(err.message||'Could not load this ship file.','error');logError('SHIP LOAD FAILED: '+detail);}e.target.value='';});
 $('resetBtn').addEventListener('click',()=>{if(!currentShip)return;try{buildShip(currentShip);setStatus('Camera view reset.','good')}catch(e){setStatus(e.message,'error')}});
 $('downloadBtn').addEventListener('click',async()=>{
- if(!currentShip)return;try{const json=JSON.stringify(currentShip);const stream=new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));const blob=await new Response(stream).blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=currentFileName.endsWith('.ship')?currentFileName:currentFileName+'.ship';a.click();URL.revokeObjectURL(url);setStatus('Exported a compressed .ship copy. This preserves the loaded ship data.','good')}catch(e){setStatus('Export failed: '+e.message,'error')}
+ if(!currentShip)return;
+ try{
+  if(!('CompressionStream'in window))throw new Error('This browser cannot create compressed .ship files. Try a recent version of Chrome.');
+  const json=JSON.stringify(currentShip);
+  const stream=new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));
+  const blob=await new Response(stream).blob();
+  const url=URL.createObjectURL(new Blob([blob],{type:'application/gzip'}));
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=currentFileName.toLowerCase().endsWith('.ship')?currentFileName:currentFileName.replace(/\.[^.]+$/,'')+'.ship';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  setStatus('Exported '+a.download+' as a compressed .ship file. All loaded ship data was preserved.','good');
+  logError('SUCCESS: Exported '+a.download+' ('+blob.size+' compressed bytes).');
+ }catch(e){
+  setStatus('Export failed: '+(e.message||String(e)),'error');
+  logError('SHIP EXPORT FAILED: '+(e.stack||e.message||String(e)));
+ }
 });
 try{init3D();if(window.workshopLog)window.workshopLog('3D viewer initialized. File picker is ready.')}catch(e){setStatus('3D viewer could not start. Check your internet connection and reload.','error');logError('3D INITIALIZATION FAILED: '+(e?.stack||e?.message||String(e)))}
 </script>
